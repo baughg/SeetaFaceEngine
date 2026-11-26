@@ -59,7 +59,19 @@ int main(int argc, char** argv) {
 	}
 
 	const char* img_path = argv[1];
-	seeta::FaceDetection detector(argv[2]);
+	const char* model_path = argv[2];
+
+	// FaceDetection ignores a failed model load and then crashes in Detect(),
+	// so check the model can be opened before constructing the detector.
+	{
+		std::ifstream model_file(model_path, std::ifstream::binary);
+		if (!model_file.is_open()) {
+			cerr << argv[0] << ": cannot open model file '" << model_path << "'" << endl;
+			return 2;
+		}
+	}
+
+	seeta::FaceDetection detector(model_path);
 
 	detector.SetMinFaceSize(40);
 	detector.SetScoreThresh(2.f);
@@ -67,6 +79,10 @@ int main(int argc, char** argv) {
 	detector.SetWindowStep(4, 4);
 
 	cv::Mat img = cv::imread(img_path, cv::IMREAD_UNCHANGED);
+	if (img.empty()) {
+		cerr << argv[0] << ": cannot read image '" << img_path << "'" << endl;
+		return 3;
+	}
 	cv::Mat img_gray;
 
 	if (img.channels() != 1)
